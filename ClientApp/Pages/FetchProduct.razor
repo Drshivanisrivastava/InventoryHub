@@ -1,0 +1,74 @@
+@page "/fetchproducts"
+@inject HttpClient Http
+@using System.Text.Json
+
+<h3>Product List</h3>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <p style="color:red">Error: @errorMessage</p>
+}
+else if (products == null)
+{
+    <p>Loading...</p>
+}
+else if (products.Length == 0)
+{
+    <p>No products found</p>
+}
+else
+{
+    <ul>
+@foreach (var product in products)
+{
+    <li>
+        @product.Name - $@product.Price 
+        (Category: @product.Category?.Name)
+    </li>
+}
+</ul>
+}
+
+@code {
+    private Product[]? products;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var response = await Http.GetAsync("api/productlist");
+            response.EnsureSuccessStatusCode();
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            products = JsonSerializer.Deserialize<Product[]>(
+                json,
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+            products = Array.Empty<Product>();
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+public class Product
+{
+    public int Id { get; set; }
+    public string? Name { get; set; }
+    public double Price { get; set; }
+    public int Stock { get; set; }
+    public Category? Category { get; set; }
+}
+
+public class Category
+{
+    public int Id { get; set; }
+    public string? Name { get; set; }
+}
+}
